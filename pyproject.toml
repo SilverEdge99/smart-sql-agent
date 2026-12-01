@@ -1,0 +1,18 @@
+[project]
+name = "smart-sql-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.5.2",
+    "langchain-community>=0.4.2",
+    "langchain-deepseek>=1.2.1",
+    "langgraph>=1.2.24",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+]
+
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
