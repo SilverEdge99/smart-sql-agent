@@ -49,17 +49,87 @@ sql_chain = (
     | StrOutputParser()
 )
 
-def generate_sql(question, schema):
+# 生成SQL
+def generate_sql(question: str, schema:str) -> str:
+
+    # Invoke the SQL generation chain
     sql = sql_chain.invoke({
-        #TODO 这里如何判断需要定义哪些参数
+        # str
         "question": question,
+        # str
         "schema": schema
     })
 
-    #TODO 这里sql是什么数据结构,   str, dict?
+    # Return generated SQL as a string
     return sql
 
-# TODO 目前只能保证select读取没有问题, 现在怎天update, insert, delete相关逻辑
+# 修复SQL
+def repair_sql(
+    question: str,
+    schema: str,
+    previous_sql: str,
+    error_message: str
+) -> str:
+    """
+    Repair SQL based on database execution errors.
+    """
+
+    # 1. Create repair prompt
+    repair_prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            """
+            You are a SQLite SQL debugging expert.
+
+            Rules:
+            1. Only generate SELECT queries.
+            2. Only use tables and columns in the schema.
+            3. Correct the SQL according to the error.
+            4. Do not modify database data.
+            5. Return SQL only.
+            6. Do not use Markdown code blocks.
+
+            Database Schema:
+            {schema}
+            """
+        ),
+        (
+            "human",
+            """
+            Original question:
+            {question}
+
+            Previous SQL:
+            {previous_sql}
+
+            Execution error:
+            {error_message}
+
+            Please repair the SQL.
+            """
+        )
+    ])
+
+    # 2. Create repair chain
+    repair_chain = (
+        repair_prompt
+        | llm
+        | StrOutputParser()
+    )
+
+    # 3. Invoke repair chain
+    repaired_sql = repair_chain.invoke({
+        "question": question,
+        "schema": schema,
+        "previous_sql": previous_sql,
+        "error_message": error_message
+    })
+
+    # 4. Return repaired SQL
+    return repaired_sql.strip()
+
+
+# 检查SQL
 def validate_sql(sql: str) -> str:
     # Remove withespace
     normalized_sql = sql.strip()
